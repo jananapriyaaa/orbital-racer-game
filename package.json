@@ -1,0 +1,11 @@
+{
+  "name": "orbital-racer",
+  "version": "0.1.0",
+  "description": "Orbital Racer — Single-screen HTML5 Canvas orbital arcade racing game.",
+  "main": "js/main.js",
+  "scripts": {
+    "dev": "powershell -ExecutionPolicy Bypass -File ./scripts/dev-server.ps1 -Port 8080",
+    "start": "powershell -ExecutionPolicy Bypass -File ./scripts/dev-server.ps1 -Port 8080"
+  },
+  "license": "MIT"
+}
