@@ -144,12 +144,12 @@ window.OrbitalRacer.HUD = (function () {
     ctx.fillStyle = COLORS.TEXT_PRIMARY;
     ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
     const lines = [
-      `Laps Completed:   ${summary.laps} / ${summary.laps}`,
+      `Laps Completed:   ${summary.laps} / ${summary.laps}  (+${summary.lapBonus || 0})`,
       `Race Time:        ${formatTime(summary.time)}`,
-      `Smooth Flow:      ${summary.smoothPct}%`,
-      `Momentum Bonus:   +${summary.momentumBonus} pts`,
-      `Collisions:       ${summary.collisions}`,
-      `Total Score:      ${summary.score}`
+      `Smooth Flow:      ${summary.smoothPct}%  (+${summary.momentumBonus})`,
+      `Collisions:       ${summary.collisions}  (-${summary.collisionPenalty || 0})`,
+      `Final Score:      ${summary.score}`,
+      `Session Best:     ${summary.bestScore || summary.score}`
     ];
     lines.forEach((line, idx) => {
       ctx.fillText(line, W / 2, py + 114 + idx * 24);

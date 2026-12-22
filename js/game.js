@@ -7,8 +7,13 @@ window.OrbitalRacer.Game = (function () {
     levelElapsed: 0,
     fps: 60,
     score: 0,
+    bestScore: 0,
     level: 1,
     targetLaps: 3,
+    lastLap: 1,
+    lastCollisions: 0,
+    collisionPenalty: 0,
+    lapBonus: 0,
     smoothTime: 0,
     momentumBonus: 0,
     lastSummary: null
@@ -24,6 +29,10 @@ window.OrbitalRacer.Game = (function () {
     state.level = levelNumber;
     state.targetLaps = levelCfg ? levelCfg.targetLaps : 3;
     state.levelElapsed = 0;
+    state.lastLap = 1;
+    state.lastCollisions = 0;
+    state.collisionPenalty = 0;
+    state.lapBonus = 0;
     state.smoothTime = 0;
     state.momentumBonus = 0;
     state.lastSummary = null;
@@ -77,6 +86,23 @@ window.OrbitalRacer.Game = (function () {
         state.score += bonus;
       }
 
+      // Award points for completing laps
+      if (ship.lap > state.lastLap && ship.lap <= state.targetLaps + 1) {
+        const gained = 500;
+        state.lapBonus += gained;
+        state.score += gained;
+        state.lastLap = ship.lap;
+      }
+
+      // Apply score penalties for obstacle collisions
+      if (ship.collisions > state.lastCollisions) {
+        const diff = ship.collisions - state.lastCollisions;
+        const penalty = diff * 100;
+        state.collisionPenalty += penalty;
+        state.score = Math.max(0, state.score - penalty);
+        state.lastCollisions = ship.collisions;
+      }
+
       if (window.OrbitalRacer.Collision && window.OrbitalRacer.Collision.spawnLapHazards) {
         window.OrbitalRacer.Collision.spawnLapHazards(state.level, ship.lap);
       }
@@ -84,15 +110,22 @@ window.OrbitalRacer.Game = (function () {
       if (ship.lap > state.targetLaps) {
         const cleanRatio = Math.min(1, state.smoothTime / Math.max(1, state.levelElapsed));
         const stars = ship.collisions === 0 && cleanRatio >= 0.7 ? 3 : ship.collisions <= 1 ? 2 : 1;
+        const finalScore = Math.round(state.score);
+        if (finalScore > state.bestScore) {
+          state.bestScore = finalScore;
+        }
         state.lastSummary = {
           level: state.level,
           laps: state.targetLaps,
           time: state.levelElapsed,
           collisions: ship.collisions,
+          lapBonus: state.lapBonus,
+          collisionPenalty: state.collisionPenalty,
           momentumBonus: Math.round(state.momentumBonus),
           smoothPct: Math.round(cleanRatio * 100),
           stars,
-          score: Math.round(state.score)
+          score: finalScore,
+          bestScore: state.bestScore
         };
         state.mode = 'LEVEL_COMPLETE';
       }
