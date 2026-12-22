@@ -139,8 +139,9 @@ window.OrbitalRacer.HUD = (function () {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.TEXT_MUTED;
     ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+    const muted = window.OrbitalRacer.Audio && window.OrbitalRacer.Audio.isMuted();
     ctx.fillText(
-      `W / ↑ Accelerate   •   S / ↓ Brake   •   A / D or ← / → Steer   •   P Pause   •   FPS: ${state.fps}`,
+      `W / ↑ Accelerate   •   S / ↓ Brake   •   A / D or ← / → Steer   •   P Pause   •   U Sound: ${muted ? 'OFF' : 'ON'}   •   FPS: ${state.fps}`,
       W / 2,
       H - 14
     );

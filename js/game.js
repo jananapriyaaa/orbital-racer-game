@@ -49,16 +49,25 @@ window.OrbitalRacer.Game = (function () {
 
   function update(dt) {
     const input = window.OrbitalRacer.Input;
+    const audio = window.OrbitalRacer.Audio;
+
+    if (input.consumePress('u') && audio) {
+      audio.unlock();
+      audio.toggleMute();
+    }
 
     if (state.mode === 'MENU') {
+      if (audio) audio.updateEngine(false, 0, 'COAST');
       state.elapsed += dt;
       if (window.OrbitalRacer.Environment) {
         window.OrbitalRacer.Environment.update(dt);
       }
       if (input.consumePress('enter') || input.consumePress(' ') || input.pointer.clicked) {
+        if (audio) audio.unlock();
         state.score = 0;
         loadLevel(1);
       } else if (input.consumePress('2')) {
+        if (audio) audio.unlock();
         state.score = 0;
         loadLevel(2);
       }
@@ -109,6 +118,10 @@ window.OrbitalRacer.Game = (function () {
 
     if (state.timeRemaining <= 0) {
       state.mode = 'GAME_OVER';
+      if (audio) {
+        audio.updateEngine(false, 0, 'COAST');
+        audio.playGameOver();
+      }
       return;
     }
 
@@ -132,12 +145,17 @@ window.OrbitalRacer.Game = (function () {
         state.score += bonus;
       }
 
+      if (audio) {
+        audio.updateEngine(true, ship.throttle, ship.accelState);
+      }
+
       // Award points for completing laps
       if (ship.lap > state.lastLap && ship.lap <= state.targetLaps + 1) {
         const gained = 500;
         state.lapBonus += gained;
         state.score += gained;
         state.lastLap = ship.lap;
+        if (audio) audio.playLap();
       }
 
       // Apply score penalties for obstacle collisions
@@ -147,6 +165,7 @@ window.OrbitalRacer.Game = (function () {
         state.collisionPenalty += penalty;
         state.score = Math.max(0, state.score - penalty);
         state.lastCollisions = ship.collisions;
+        if (audio) audio.playCollision();
       }
 
       if (window.OrbitalRacer.Collision && window.OrbitalRacer.Collision.spawnLapHazards) {
@@ -174,6 +193,10 @@ window.OrbitalRacer.Game = (function () {
           bestScore: state.bestScore
         };
         state.mode = state.level >= 2 ? 'VICTORY' : 'LEVEL_COMPLETE';
+        if (audio) {
+          audio.updateEngine(false, 0, 'COAST');
+          audio.playVictory();
+        }
       }
     }
   }
