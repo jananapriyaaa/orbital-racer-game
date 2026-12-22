@@ -25,6 +25,21 @@ window.OrbitalRacer.Game = (function () {
       window.OrbitalRacer.Player.update(dt);
       const ship = window.OrbitalRacer.Player.getState();
       state.score += ship.angularSpeed * 25 * dt;
+
+      if (window.OrbitalRacer.Collision && window.OrbitalRacer.Collision.spawnLapHazards) {
+        window.OrbitalRacer.Collision.spawnLapHazards(state.level, ship.lap);
+      }
+
+      if (ship.lap > state.targetLaps) {
+        if (state.level === 1) {
+          state.level = 2;
+          state.mode = 'READY';
+          if (window.OrbitalRacer.Collision) window.OrbitalRacer.Collision.init(state.level);
+          window.OrbitalRacer.Player.init();
+        } else {
+          state.mode = 'COMPLETE';
+        }
+      }
     }
 
     if (window.OrbitalRacer.Input.consumePress('p')) {
@@ -59,7 +74,7 @@ window.OrbitalRacer.Game = (function () {
     window.OrbitalRacer.Input.init(canvas);
     window.OrbitalRacer.Renderer.init(canvas);
     if (window.OrbitalRacer.Collision) {
-      window.OrbitalRacer.Collision.init();
+      window.OrbitalRacer.Collision.init(state.level);
     }
     if (window.OrbitalRacer.Player) {
       window.OrbitalRacer.Player.init();

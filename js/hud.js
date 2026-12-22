@@ -88,7 +88,22 @@ window.OrbitalRacer.HUD = (function () {
     ctx.fillRect(W - 216, 74, 184 * thrustPct, 8);
     ctx.restore();
 
-    // 4. Bottom Controls & FPS Strip
+    // 4. Tutorial Prompt Banner (Level 1)
+    const prompt = window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getTutorialPrompt(state, ship) : null;
+    if (prompt) {
+      drawPanel(ctx, W / 2 - 270, H - 72, 540, 38, 'rgba(56, 232, 255, 0.55)');
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = COLORS.GOLD;
+      ctx.font = 'bold 10.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(prompt.badge, W / 2, H - 56);
+      ctx.fillStyle = COLORS.TEXT_PRIMARY;
+      ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(prompt.text, W / 2, H - 41);
+      ctx.restore();
+    }
+
+    // 5. Bottom Controls & FPS Strip
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.TEXT_MUTED;

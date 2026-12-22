@@ -2,28 +2,42 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Collision = (function () {
   let obstacles = [];
+  let loadedLapHazards = new Set();
 
-  function init() {
+  function buildObstacle(s, idx) {
     const geom = window.OrbitalRacer.Track.getGeometry();
-    // Place non-overlapping orbital hazards away from the Start/Finish gate (-PI/2)
-    const specs = [
+    const orbitR = geom.midR + s.radiusOffset;
+    return {
+      id: idx,
+      angle: s.angle,
+      orbitR,
+      x: geom.cx + Math.cos(s.angle) * orbitR,
+      y: geom.cy + Math.sin(s.angle) * orbitR,
+      radius: s.r,
+      kind: s.kind,
+      rotSpeed: (idx % 2 === 0 ? 1 : -1) * 0.9
+    };
+  }
+
+  function init(levelNumber = 1) {
+    loadedLapHazards = new Set();
+    const level = window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getLevel(levelNumber) : null;
+    const specs = level ? level.initialObstacles : [
       { angle: 0.25, radiusOffset: -36, r: 15, kind: 'mine' },
       { angle: 1.85, radiusOffset: 34, r: 17, kind: 'asteroid' },
       { angle: 3.55, radiusOffset: 0, r: 16, kind: 'mine' }
     ];
+    obstacles = specs.map((s, idx) => buildObstacle(s, idx));
+  }
 
-    obstacles = specs.map((s, idx) => {
-      const orbitR = geom.midR + s.radiusOffset;
-      return {
-        id: idx,
-        angle: s.angle,
-        orbitR,
-        x: geom.cx + Math.cos(s.angle) * orbitR,
-        y: geom.cy + Math.sin(s.angle) * orbitR,
-        radius: s.r,
-        kind: s.kind,
-        rotSpeed: (idx % 2 === 0 ? 1 : -1) * 0.9
-      };
+  function spawnLapHazards(levelNumber, lap) {
+    if (loadedLapHazards.has(lap)) return;
+    loadedLapHazards.add(lap);
+    const level = window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getLevel(levelNumber) : null;
+    const extra = level && level.lapHazards && level.lapHazards[lap];
+    if (!extra || extra.length === 0) return;
+    extra.forEach((s) => {
+      obstacles.push(buildObstacle(s, obstacles.length));
     });
   }
 
@@ -126,6 +140,7 @@ window.OrbitalRacer.Collision = (function () {
 
   return {
     init,
+    spawnLapHazards,
     circlesOverlap,
     resolveShipCollisions,
     renderObstacles,
