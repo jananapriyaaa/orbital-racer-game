@@ -85,12 +85,20 @@ window.OrbitalRacer.Player = (function () {
     }
 
     // 2. Momentum-based radial lane steering & drift
+    // Excessive orbital speed adds centrifugal outward drift, rewarding controlled braking
+    const highSpeedFactor = Math.max(0, (ship.angularSpeed - 2.35) / (PHYSICS.MAX_ANGULAR - 2.35));
+    ship.highSpeed = highSpeedFactor > 0.05;
+    if (highSpeedFactor > 0) {
+      ship.radialVel += highSpeedFactor * 145 * dt;
+    }
+
     let radialInput = 0;
     if (input.isDown('arrowleft') || input.isDown('a')) radialInput -= 1;
     if (input.isDown('arrowright') || input.isDown('d')) radialInput += 1;
 
+    const steerScale = 1 - highSpeedFactor * 0.25;
     if (radialInput !== 0) {
-      ship.radialVel += radialInput * PHYSICS.RADIAL_ACCEL * dt;
+      ship.radialVel += radialInput * PHYSICS.RADIAL_ACCEL * steerScale * dt;
       ship.radialVel = Math.max(-PHYSICS.RADIAL_MAX, Math.min(PHYSICS.RADIAL_MAX, ship.radialVel));
     } else {
       ship.radialVel *= Math.exp(-PHYSICS.RADIAL_FRICTION * dt);

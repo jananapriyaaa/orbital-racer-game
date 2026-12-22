@@ -77,9 +77,9 @@ window.OrbitalRacer.HUD = (function () {
     ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`${speedKms} km/s`, W - 216, 61);
 
-    ctx.fillStyle = ship && ship.accelState === 'BRAKE' ? '#ff7850' : COLORS.CYAN;
+    ctx.fillStyle = ship && ship.highSpeed ? '#ff9f43' : ship && ship.accelState === 'BRAKE' ? '#ff7850' : COLORS.CYAN;
     ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(ship ? ship.accelState : 'READY', W - 110, 60);
+    ctx.fillText(ship ? (ship.highSpeed ? 'DRIFT!' : ship.accelState) : 'READY', W - 110, 60);
 
     // Speed / Thrust bar
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
