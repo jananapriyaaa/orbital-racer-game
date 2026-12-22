@@ -1,0 +1,210 @@
+window.OrbitalRacer = window.OrbitalRacer || {};
+
+window.OrbitalRacer.Player = (function () {
+  const ship = {
+    x: 480,
+    y: 155,
+    vx: 0,
+    vy: 0,
+    angle: -Math.PI / 2,
+    orbitRadius: 180,
+    angularSpeed: 1.45,
+    radialVel: 0,
+    heading: 0,
+    bank: 0,
+    radius: 14,
+    throttle: 0.65,
+    lap: 1,
+    totalAngle: 0,
+    trail: []
+  };
+
+  const PHYSICS = {
+    MIN_ANGULAR: 0.45,
+    CRUISE_ANGULAR: 1.45,
+    MAX_ANGULAR: 3.1,
+    ACCEL_RATE: 3.4,
+    BRAKE_RATE: 3.8,
+    COAST_DAMP: 2.2,
+    RADIAL_ACCEL: 680,
+    RADIAL_MAX: 175,
+    RADIAL_DAMP: 8.5
+  };
+
+  function init() {
+    const geom = window.OrbitalRacer.Track.getGeometry();
+    ship.angle = -Math.PI / 2;
+    ship.orbitRadius = geom.midR;
+    ship.x = geom.cx + Math.cos(ship.angle) * ship.orbitRadius;
+    ship.y = geom.cy + Math.sin(ship.angle) * ship.orbitRadius;
+    ship.heading = ship.angle + Math.PI / 2;
+    ship.angularSpeed = PHYSICS.CRUISE_ANGULAR;
+    ship.radialVel = 0;
+    ship.bank = 0;
+    ship.throttle = 0.65;
+    ship.lap = 1;
+    ship.totalAngle = 0;
+    ship.trail = [];
+  }
+
+  function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return a + diff * t;
+  }
+
+  function update(dt) {
+    const input = window.OrbitalRacer.Input;
+    const geom = window.OrbitalRacer.Track.getGeometry();
+
+    // 1. Orbital acceleration / deceleration
+    let accel = 0;
+    if (input.isDown('arrowup') || input.isDown('w')) accel += 1;
+    if (input.isDown('arrowdown') || input.isDown('s')) accel -= 1;
+
+    if (accel > 0) {
+      ship.angularSpeed = Math.min(PHYSICS.MAX_ANGULAR, ship.angularSpeed + PHYSICS.ACCEL_RATE * dt);
+    } else if (accel < 0) {
+      ship.angularSpeed = Math.max(PHYSICS.MIN_ANGULAR, ship.angularSpeed - PHYSICS.BRAKE_RATE * dt);
+    } else {
+      // Smoothly coast back to cruise speed
+      ship.angularSpeed += (PHYSICS.CRUISE_ANGULAR - ship.angularSpeed) * Math.min(1, PHYSICS.COAST_DAMP * dt);
+    }
+
+    // 2. Smooth radial lane steering
+    let radialInput = 0;
+    if (input.isDown('arrowleft') || input.isDown('a')) radialInput -= 1;
+    if (input.isDown('arrowright') || input.isDown('d')) radialInput += 1;
+
+    if (radialInput !== 0) {
+      ship.radialVel += radialInput * PHYSICS.RADIAL_ACCEL * dt;
+      ship.radialVel = Math.max(-PHYSICS.RADIAL_MAX, Math.min(PHYSICS.RADIAL_MAX, ship.radialVel));
+    } else {
+      ship.radialVel *= Math.max(0, 1 - PHYSICS.RADIAL_DAMP * dt);
+    }
+
+    ship.throttle = (ship.angularSpeed - PHYSICS.MIN_ANGULAR) / (PHYSICS.MAX_ANGULAR - PHYSICS.MIN_ANGULAR);
+
+    const prevX = ship.x;
+    const prevY = ship.y;
+
+    const dAngle = ship.angularSpeed * dt;
+    ship.angle += dAngle;
+    ship.totalAngle += dAngle;
+    ship.lap = 1 + Math.floor(ship.totalAngle / (Math.PI * 2));
+
+    ship.orbitRadius += ship.radialVel * dt;
+
+    const rawX = geom.cx + Math.cos(ship.angle) * ship.orbitRadius;
+    const rawY = geom.cy + Math.sin(ship.angle) * ship.orbitRadius;
+
+    // 3. Enforce playable circular track boundaries
+    const clamped = window.OrbitalRacer.Track.clampToTrack(rawX, rawY, ship.radius + 2);
+    ship.x = clamped.x;
+    ship.y = clamped.y;
+    ship.orbitRadius = Math.hypot(ship.x - geom.cx, ship.y - geom.cy);
+    if (clamped.clamped) {
+      ship.radialVel *= 0.25;
+    }
+
+    ship.vx = (ship.x - prevX) / Math.max(dt, 0.0001);
+    ship.vy = (ship.y - prevY) / Math.max(dt, 0.0001);
+
+    // 4. Smooth rotation & banking
+    const moveAngle = Math.hypot(ship.vx, ship.vy) > 5 ? Math.atan2(ship.vy, ship.vx) : ship.angle + Math.PI / 2;
+    ship.heading = lerpAngle(ship.heading, moveAngle, Math.min(1, dt * 12));
+    ship.bank += ((ship.radialVel / PHYSICS.RADIAL_MAX) * 0.28 - ship.bank) * Math.min(1, dt * 8);
+
+    // Engine exhaust trail
+    ship.trail.unshift({ x: ship.x, y: ship.y, life: 1 });
+    if (ship.trail.length > 16) ship.trail.pop();
+    for (const t of ship.trail) {
+      t.life -= dt * 3.2;
+    }
+    ship.trail = ship.trail.filter((t) => t.life > 0);
+  }
+
+  function render(ctx, state) {
+    ctx.save();
+
+    // 1. Glowing engine exhaust trail
+    for (let i = ship.trail.length - 1; i >= 0; i--) {
+      const pt = ship.trail[i];
+      ctx.fillStyle = `rgba(56, 232, 255, ${(pt.life * 0.35).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4.5 * pt.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Transform to ship position & smooth heading
+    ctx.translate(ship.x, ship.y);
+    ctx.rotate(ship.heading);
+    ctx.scale(1, 1 - Math.abs(ship.bank) * 0.25);
+
+    // 3. Twin glowing thruster flames
+    const flicker = 0.82 + Math.sin(state.elapsed * 38) * 0.18;
+    const flameLen = (11 + ship.throttle * 10) * flicker;
+
+    ctx.shadowColor = '#38e8ff';
+    ctx.shadowBlur = 12;
+    [-5.5, 5.5].forEach((offsetY) => {
+      const grad = ctx.createLinearGradient(-10, offsetY, -10 - flameLen, offsetY);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.45, '#38e8ff');
+      grad.addColorStop(1, 'rgba(56, 232, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-10, offsetY - 2.6);
+      ctx.lineTo(-10 - flameLen, offsetY);
+      ctx.lineTo(-10, offsetY + 2.6);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+
+    // 4. Futuristic delta-wing fuselage (high-contrast pearl-cyan & gold)
+    ctx.fillStyle = '#e8f7ff';
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(17, 0);        // Nose cone
+    ctx.lineTo(-6, -12);      // Left wingtip
+    ctx.lineTo(-11, -7);      // Left engine pod
+    ctx.lineTo(-8, 0);        // Rear center
+    ctx.lineTo(-11, 7);       // Right engine pod
+    ctx.lineTo(-6, 12);       // Right wingtip
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Wing accent stripes
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(4, -5);
+    ctx.lineTo(-6, -9);
+    ctx.moveTo(4, 5);
+    ctx.lineTo(-6, 9);
+    ctx.stroke();
+
+    // Glowing cockpit canopy
+    ctx.fillStyle = '#0b2545';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(3, 0, 5.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  return {
+    init,
+    update,
+    render,
+    getState() {
+      return { ...ship };
+    }
+  };
+})();

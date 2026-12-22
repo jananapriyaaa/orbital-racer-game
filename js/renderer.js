@@ -25,6 +25,9 @@ window.OrbitalRacer.Renderer = (function () {
     if (window.OrbitalRacer.Environment) {
       window.OrbitalRacer.Environment.render(ctx, state);
     }
+    if (window.OrbitalRacer.Player) {
+      window.OrbitalRacer.Player.render(ctx, state);
+    }
 
     // Header & Status Bar
     ctx.save();
@@ -37,9 +40,13 @@ window.OrbitalRacer.Renderer = (function () {
     ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(SUBTITLE, W / 2, 74);
 
+    const shipState = window.OrbitalRacer.Player ? window.OrbitalRacer.Player.getState() : null;
+    const lapText = shipState ? `Lap: ${shipState.lap}   •   ` : '';
+    const speedPct = shipState ? `Thrust: ${Math.round(shipState.throttle * 100)}%   •   ` : '';
+
     ctx.fillStyle = COLORS.TEXT_MUTED;
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`Status: ${state.mode}   •   Canvas: ${W}×${H}   •   FPS: ${state.fps}`, W / 2, H - 18);
+    ctx.fillText(`${lapText}${speedPct}Status: ${state.mode}   •   FPS: ${state.fps}`, W / 2, H - 18);
     ctx.restore();
   }
 
