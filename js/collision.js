@@ -6,16 +6,26 @@ window.OrbitalRacer.Collision = (function () {
 
   function buildObstacle(s, idx) {
     const geom = window.OrbitalRacer.Track.getGeometry();
-    const orbitR = geom.midR + s.radiusOffset;
+    const baseOrbitR = geom.midR + (s.radiusOffset || 0);
     return {
       id: idx,
-      angle: s.angle,
-      orbitR,
-      x: geom.cx + Math.cos(s.angle) * orbitR,
-      y: geom.cy + Math.sin(s.angle) * orbitR,
-      radius: s.r,
-      kind: s.kind,
+      angle: s.angle || 0,
+      baseOrbitR,
+      orbitR: baseOrbitR,
+      x: geom.cx + Math.cos(s.angle || 0) * baseOrbitR,
+      y: geom.cy + Math.sin(s.angle || 0) * baseOrbitR,
+      radius: s.r || 15,
+      kind: s.kind || 'asteroid',
+      pattern: s.pattern || (s.orbitSpeed ? 'orbit' : 'static'),
       orbitSpeed: s.orbitSpeed || 0,
+      radialAmp: s.radialAmp || 44,
+      radialFreq: s.radialFreq || 1.15,
+      radialPhase: s.radialPhase || 0,
+      cycleSec: s.cycleSec || 4.8,
+      activeSec: s.activeSec || 2.0,
+      phaseOffset: s.phaseOffset || 0,
+      gateState: 'off', // 'off' | 'warn' | 'active'
+      timer: 0,
       rotSpeed: (idx % 2 === 0 ? 1 : -1) * 0.9
     };
   }
@@ -23,11 +33,26 @@ window.OrbitalRacer.Collision = (function () {
   function update(dt) {
     const geom = window.OrbitalRacer.Track.getGeometry();
     for (const ob of obstacles) {
-      if (ob.orbitSpeed) {
+      ob.timer += dt;
+      if (ob.pattern === 'orbit') {
         ob.angle += ob.orbitSpeed * dt;
-        ob.x = geom.cx + Math.cos(ob.angle) * ob.orbitR;
-        ob.y = geom.cy + Math.sin(ob.angle) * ob.orbitR;
+        ob.orbitR = ob.baseOrbitR;
+      } else if (ob.pattern === 'radial') {
+        ob.orbitR = ob.baseOrbitR + Math.sin(ob.timer * ob.radialFreq + ob.radialPhase) * ob.radialAmp;
+        ob.angle += ob.orbitSpeed * dt;
+      } else if (ob.pattern === 'gate') {
+        const t = (ob.timer + ob.phaseOffset) % ob.cycleSec;
+        const offSec = Math.max(0.8, ob.cycleSec - ob.activeSec - 0.9);
+        if (t < offSec) {
+          ob.gateState = 'off';
+        } else if (t < offSec + 0.9) {
+          ob.gateState = 'warn';
+        } else {
+          ob.gateState = 'active';
+        }
       }
+      ob.x = geom.cx + Math.cos(ob.angle) * ob.orbitR;
+      ob.y = geom.cy + Math.sin(ob.angle) * ob.orbitR;
     }
   }
 
@@ -76,6 +101,7 @@ window.OrbitalRacer.Collision = (function () {
 
     // 2. Obstacle & hazard collisions (circle-based sprite collision + separation)
     for (const ob of obstacles) {
+      if (ob.pattern === 'gate' && ob.gateState !== 'active') continue;
       if (circlesOverlap(ship.x, ship.y, ship.radius, ob.x, ob.y, ob.radius)) {
         const dx = ship.x - ob.x;
         const dy = ship.y - ob.y;
@@ -96,8 +122,63 @@ window.OrbitalRacer.Collision = (function () {
   }
 
   function renderObstacles(ctx, state) {
+    const geom = window.OrbitalRacer.Track.getGeometry();
     ctx.save();
     for (const ob of obstacles) {
+      // Draw predictable path guide for radial-crossing hazards
+      if (ob.pattern === 'radial') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 159, 67, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(
+          geom.cx + Math.cos(ob.angle) * (ob.baseOrbitR - ob.radialAmp),
+          geom.cy + Math.sin(ob.angle) * (ob.baseOrbitR - ob.radialAmp)
+        );
+        ctx.lineTo(
+          geom.cx + Math.cos(ob.angle) * (ob.baseOrbitR + ob.radialAmp),
+          geom.cy + Math.sin(ob.angle) * (ob.baseOrbitR + ob.radialAmp)
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      if (ob.pattern === 'gate') {
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        if (ob.gateState === 'off') {
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, ob.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (ob.gateState === 'warn') {
+          const p = 0.4 + 0.5 * Math.sin(state.elapsed * 18);
+          ctx.strokeStyle = `rgba(255, 180, 60, ${p.toFixed(3)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, ob.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.shadowColor = '#ff4d6d';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = 'rgba(255, 77, 109, 0.42)';
+          ctx.strokeStyle = '#ff6b81';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, ob.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+        continue;
+      }
+
       ctx.save();
       ctx.translate(ob.x, ob.y);
       ctx.rotate(state.elapsed * ob.rotSpeed);

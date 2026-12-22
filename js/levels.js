@@ -20,10 +20,10 @@ window.OrbitalRacer.Levels = (function () {
       subtitle: 'LEVEL 2 — HAZARD CIRCUIT',
       targetLaps: 4,
       initialObstacles: [
-        { angle: 0.25, radiusOffset: -38, r: 15, kind: 'mine', orbitSpeed: 0 },
-        { angle: 1.75, radiusOffset: 36, r: 17, kind: 'asteroid', orbitSpeed: 0.18 },
-        { angle: 3.15, radiusOffset: -10, r: 16, kind: 'mine', orbitSpeed: -0.2 },
-        { angle: 4.55, radiusOffset: 38, r: 15, kind: 'asteroid', orbitSpeed: 0 }
+        { angle: 0.25, radiusOffset: 0, r: 15, kind: 'mine', pattern: 'radial', radialAmp: 46, radialFreq: 1.15, radialPhase: 0 },
+        { angle: 1.75, radiusOffset: 36, r: 17, kind: 'asteroid', pattern: 'orbit', orbitSpeed: 0.2 },
+        { angle: 3.15, radiusOffset: -10, r: 22, kind: 'mine', pattern: 'gate', cycleSec: 5.0, activeSec: 1.9, phaseOffset: 0 },
+        { angle: 4.55, radiusOffset: 38, r: 15, kind: 'asteroid', pattern: 'orbit', orbitSpeed: -0.16 }
       ],
       lapHazards: {
         2: [
