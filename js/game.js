@@ -4,7 +4,10 @@ window.OrbitalRacer.Game = (function () {
   const state = {
     mode: 'READY',
     elapsed: 0,
-    fps: 60
+    fps: 60,
+    score: 0,
+    level: 1,
+    targetLaps: 3
   };
 
   let rafId = null;
@@ -20,6 +23,8 @@ window.OrbitalRacer.Game = (function () {
     }
     if (window.OrbitalRacer.Player) {
       window.OrbitalRacer.Player.update(dt);
+      const ship = window.OrbitalRacer.Player.getState();
+      state.score += ship.angularSpeed * 25 * dt;
     }
 
     if (window.OrbitalRacer.Input.consumePress('p')) {
