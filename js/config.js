@@ -2,7 +2,7 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Config = Object.freeze({
   TITLE: 'ORBITAL RACER',
-  SUBTITLE: 'PHASE 5 — ORBITAL MOVEMENT MECHANICS',
+  SUBTITLE: 'PHASE 6 — MOMENTUM & PHYSICS SYSTEM',
   LOGICAL_WIDTH: 960,
   LOGICAL_HEIGHT: 640,
   MAX_DT: 0.05,

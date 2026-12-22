@@ -20,15 +20,15 @@ window.OrbitalRacer.Player = (function () {
   };
 
   const PHYSICS = {
-    MIN_ANGULAR: 0.45,
-    CRUISE_ANGULAR: 1.45,
-    MAX_ANGULAR: 3.1,
-    ACCEL_RATE: 3.4,
-    BRAKE_RATE: 3.8,
-    COAST_DAMP: 2.2,
-    RADIAL_ACCEL: 680,
-    RADIAL_MAX: 175,
-    RADIAL_DAMP: 8.5
+    MIN_ANGULAR: 0.25,
+    START_ANGULAR: 1.35,
+    MAX_ANGULAR: 3.35,
+    ACCEL_RATE: 2.6,
+    BRAKE_RATE: 3.2,
+    ANGULAR_FRICTION: 0.28,
+    RADIAL_ACCEL: 420,
+    RADIAL_MAX: 195,
+    RADIAL_FRICTION: 1.65
   };
 
   function init() {
@@ -38,10 +38,10 @@ window.OrbitalRacer.Player = (function () {
     ship.x = geom.cx + Math.cos(ship.angle) * ship.orbitRadius;
     ship.y = geom.cy + Math.sin(ship.angle) * ship.orbitRadius;
     ship.heading = ship.angle + Math.PI / 2;
-    ship.angularSpeed = PHYSICS.CRUISE_ANGULAR;
+    ship.angularSpeed = PHYSICS.START_ANGULAR;
     ship.radialVel = 0;
     ship.bank = 0;
-    ship.throttle = 0.65;
+    ship.throttle = 0.4;
     ship.lap = 1;
     ship.totalAngle = 0;
     ship.trail = [];
@@ -57,7 +57,7 @@ window.OrbitalRacer.Player = (function () {
     const input = window.OrbitalRacer.Input;
     const geom = window.OrbitalRacer.Track.getGeometry();
 
-    // 1. Orbital acceleration / deceleration
+    // 1. Momentum-based orbital acceleration, friction & controlled braking
     let accel = 0;
     if (input.isDown('arrowup') || input.isDown('w')) accel += 1;
     if (input.isDown('arrowdown') || input.isDown('s')) accel -= 1;
@@ -67,11 +67,14 @@ window.OrbitalRacer.Player = (function () {
     } else if (accel < 0) {
       ship.angularSpeed = Math.max(PHYSICS.MIN_ANGULAR, ship.angularSpeed - PHYSICS.BRAKE_RATE * dt);
     } else {
-      // Smoothly coast back to cruise speed
-      ship.angularSpeed += (PHYSICS.CRUISE_ANGULAR - ship.angularSpeed) * Math.min(1, PHYSICS.COAST_DAMP * dt);
+      // Maintain momentum with gentle space friction
+      ship.angularSpeed = Math.max(
+        PHYSICS.MIN_ANGULAR,
+        ship.angularSpeed * Math.exp(-PHYSICS.ANGULAR_FRICTION * dt)
+      );
     }
 
-    // 2. Smooth radial lane steering
+    // 2. Momentum-based radial lane steering & drift
     let radialInput = 0;
     if (input.isDown('arrowleft') || input.isDown('a')) radialInput -= 1;
     if (input.isDown('arrowright') || input.isDown('d')) radialInput += 1;
@@ -80,7 +83,8 @@ window.OrbitalRacer.Player = (function () {
       ship.radialVel += radialInput * PHYSICS.RADIAL_ACCEL * dt;
       ship.radialVel = Math.max(-PHYSICS.RADIAL_MAX, Math.min(PHYSICS.RADIAL_MAX, ship.radialVel));
     } else {
-      ship.radialVel *= Math.max(0, 1 - PHYSICS.RADIAL_DAMP * dt);
+      ship.radialVel *= Math.exp(-PHYSICS.RADIAL_FRICTION * dt);
+      if (Math.abs(ship.radialVel) < 1.5) ship.radialVel = 0;
     }
 
     ship.throttle = (ship.angularSpeed - PHYSICS.MIN_ANGULAR) / (PHYSICS.MAX_ANGULAR - PHYSICS.MIN_ANGULAR);
@@ -98,13 +102,13 @@ window.OrbitalRacer.Player = (function () {
     const rawX = geom.cx + Math.cos(ship.angle) * ship.orbitRadius;
     const rawY = geom.cy + Math.sin(ship.angle) * ship.orbitRadius;
 
-    // 3. Enforce playable circular track boundaries
+    // 3. Enforce playable circular track boundaries with soft rebound
     const clamped = window.OrbitalRacer.Track.clampToTrack(rawX, rawY, ship.radius + 2);
     ship.x = clamped.x;
     ship.y = clamped.y;
     ship.orbitRadius = Math.hypot(ship.x - geom.cx, ship.y - geom.cy);
     if (clamped.clamped) {
-      ship.radialVel *= 0.25;
+      ship.radialVel *= -0.25;
     }
 
     ship.vx = (ship.x - prevX) / Math.max(dt, 0.0001);
