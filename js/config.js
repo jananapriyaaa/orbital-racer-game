@@ -2,7 +2,7 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Config = Object.freeze({
   TITLE: 'ORBITAL RACER',
-  SUBTITLE: 'PHASE 2 — ORBITAL ARENA & SPACE THEME',
+  SUBTITLE: 'PHASE 3 — CIRCULAR TRACK & BOUNDARIES',
   LOGICAL_WIDTH: 960,
   LOGICAL_HEIGHT: 640,
   MAX_DT: 0.05,

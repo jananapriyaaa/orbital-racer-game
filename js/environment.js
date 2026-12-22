@@ -109,54 +109,14 @@ window.OrbitalRacer.Environment = (function () {
       ctx.restore();
     }
 
-    // 5. Circular Orbital Racing Track
+    // 5. Circular Orbital Racing Track (delegated to Track module)
     const cx = ORBIT.CENTER_X;
     const cy = ORBIT.CENTER_Y;
-    const midR = (ORBIT.INNER_RADIUS + ORBIT.OUTER_RADIUS) / 2;
-    const trackWidth = ORBIT.OUTER_RADIUS - ORBIT.INNER_RADIUS;
+    if (window.OrbitalRacer.Track) {
+      window.OrbitalRacer.Track.render(ctx, state);
+    }
 
     ctx.save();
-    // Translucent dark metallic track surface
-    ctx.strokeStyle = 'rgba(14, 28, 56, 0.72)';
-    ctx.lineWidth = trackWidth;
-    ctx.beginPath();
-    ctx.arc(cx, cy, midR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Futuristic lane divider
-    ctx.strokeStyle = 'rgba(255, 209, 102, 0.22)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([12, 14]);
-    ctx.lineDashOffset = -state.elapsed * 22;
-    ctx.beginPath();
-    ctx.arc(cx, cy, midR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Glowing outer & inner track boundaries
-    ctx.shadowColor = COLORS.CYAN;
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = COLORS.CYAN;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, ORBIT.OUTER_RADIUS, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, ORBIT.INNER_RADIUS, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    // Start / Finish Energy Gate (top of track)
-    const gateY1 = cy - ORBIT.OUTER_RADIUS;
-    const gateY2 = cy - ORBIT.INNER_RADIUS;
-    ctx.strokeStyle = COLORS.GOLD;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, gateY1);
-    ctx.lineTo(cx, gateY2);
-    ctx.stroke();
-
     // Ambient futuristic energy motes along the track
     for (const m of motes) {
       const mx = cx + Math.cos(m.angle) * m.radius;
