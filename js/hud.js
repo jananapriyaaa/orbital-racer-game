@@ -88,8 +88,8 @@ window.OrbitalRacer.HUD = (function () {
     ctx.fillRect(W - 216, 74, 184 * thrustPct, 8);
     ctx.restore();
 
-    // 4. Tutorial Prompt Banner (Level 1)
-    const prompt = window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getTutorialPrompt(state, ship) : null;
+    // 4. Tutorial Prompt Banner (Level 1 during active play)
+    const prompt = state.mode === 'PLAYING' && window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getTutorialPrompt(state, ship) : null;
     if (prompt) {
       drawPanel(ctx, W / 2 - 270, H - 72, 540, 38, 'rgba(56, 232, 255, 0.55)');
       ctx.save();
