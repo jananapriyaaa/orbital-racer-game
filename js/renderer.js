@@ -45,7 +45,7 @@ window.OrbitalRacer.Renderer = (function () {
 
     const shipState = window.OrbitalRacer.Player ? window.OrbitalRacer.Player.getState() : null;
     const lapText = shipState ? `Lap: ${shipState.lap}   •   ` : '';
-    const speedPct = shipState ? `Thrust: ${Math.round(shipState.throttle * 100)}%   •   ` : '';
+    const speedPct = shipState ? `Thrust: ${Math.round(shipState.throttle * 100)}% (${shipState.accelState})   •   ` : '';
 
     ctx.fillStyle = COLORS.TEXT_MUTED;
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';

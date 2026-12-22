@@ -14,6 +14,7 @@ window.OrbitalRacer.Player = (function () {
     bank: 0,
     radius: 14,
     throttle: 0.65,
+    accelState: 'COAST',
     lap: 1,
     totalAngle: 0,
     hitCooldown: 0,
@@ -69,10 +70,13 @@ window.OrbitalRacer.Player = (function () {
     if (input.isDown('arrowdown') || input.isDown('s')) accel -= 1;
 
     if (accel > 0) {
+      ship.accelState = 'ACCEL';
       ship.angularSpeed = Math.min(PHYSICS.MAX_ANGULAR, ship.angularSpeed + PHYSICS.ACCEL_RATE * dt);
     } else if (accel < 0) {
+      ship.accelState = 'BRAKE';
       ship.angularSpeed = Math.max(PHYSICS.MIN_ANGULAR, ship.angularSpeed - PHYSICS.BRAKE_RATE * dt);
     } else {
+      ship.accelState = 'COAST';
       // Maintain momentum with gentle space friction
       ship.angularSpeed = Math.max(
         PHYSICS.MIN_ANGULAR,
@@ -172,6 +176,33 @@ window.OrbitalRacer.Player = (function () {
     ctx.translate(ship.x, ship.y);
     ctx.rotate(ship.heading);
     ctx.scale(1, 1 - Math.abs(ship.bank) * 0.25);
+
+    // Highlight halo around player spaceship during movement
+    const haloColor = ship.hitCooldown > 0
+      ? 'rgba(255, 77, 109, 0.45)'
+      : ship.accelState === 'ACCEL'
+        ? 'rgba(255, 209, 102, 0.42)'
+        : ship.accelState === 'BRAKE'
+          ? 'rgba(255, 118, 87, 0.38)'
+          : 'rgba(56, 232, 255, 0.26)';
+    ctx.strokeStyle = haloColor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 21 + Math.sin(state.elapsed * 6) * 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Retro-thruster braking flares at nose when braking
+    if (ship.accelState === 'BRAKE') {
+      ctx.fillStyle = 'rgba(255, 120, 80, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(16, -4);
+      ctx.lineTo(25, -8);
+      ctx.lineTo(18, -1);
+      ctx.moveTo(16, 4);
+      ctx.lineTo(25, 8);
+      ctx.lineTo(18, 1);
+      ctx.fill();
+    }
 
     // 3. Twin glowing thruster flames
     const flicker = 0.82 + Math.sin(state.elapsed * 38) * 0.18;

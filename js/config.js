@@ -2,7 +2,7 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Config = Object.freeze({
   TITLE: 'ORBITAL RACER',
-  SUBTITLE: 'PHASE 8 — COLLISION DETECTION SYSTEM',
+  SUBTITLE: 'PHASE 9 — CAMERA & VISUAL FEEDBACK',
   LOGICAL_WIDTH: 960,
   LOGICAL_HEIGHT: 640,
   MAX_DT: 0.05,
