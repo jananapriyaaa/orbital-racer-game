@@ -15,6 +15,10 @@ window.OrbitalRacer.Game = (function () {
   function update(dt) {
     state.elapsed += dt;
 
+    if (window.OrbitalRacer.Environment) {
+      window.OrbitalRacer.Environment.update(dt);
+    }
+
     if (window.OrbitalRacer.Input.consumePress('p')) {
       state.mode = state.mode === 'PAUSED' ? 'READY' : 'PAUSED';
     }

@@ -2,16 +2,16 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Config = Object.freeze({
   TITLE: 'ORBITAL RACER',
-  SUBTITLE: 'PHASE 1 — ENGINE & CANVAS READY',
+  SUBTITLE: 'PHASE 2 — ORBITAL ARENA & SPACE THEME',
   LOGICAL_WIDTH: 960,
   LOGICAL_HEIGHT: 640,
   MAX_DT: 0.05,
-  STAR_COUNT: 90,
+  STAR_COUNT: 130,
   ORBIT: {
     CENTER_X: 480,
     CENTER_Y: 335,
-    INNER_RADIUS: 110,
-    OUTER_RADIUS: 245,
+    INNER_RADIUS: 112,
+    OUTER_RADIUS: 248,
     PLANET_RADIUS: 44
   },
   COLORS: {
