@@ -78,6 +78,11 @@ window.OrbitalRacer.Game = (function () {
       state.mode = state.mode === 'PAUSED' ? 'PLAYING' : 'PAUSED';
     }
 
+    if (input.consumePress('r') && (state.mode === 'PLAYING' || state.mode === 'PAUSED')) {
+      restartLevel();
+      return;
+    }
+
     if (state.mode === 'LEVEL_COMPLETE') {
       if (input.consumePress('enter') || input.consumePress(' ')) {
         loadLevel(state.level + 1);
@@ -238,8 +243,14 @@ window.OrbitalRacer.Game = (function () {
     rafId = requestAnimationFrame(frame);
   }
 
+  function restartLevel() {
+    if (state.level === 1) state.score = 0;
+    loadLevel(state.level);
+  }
+
   return {
     start,
+    restartLevel,
     getState() {
       return { ...state };
     }

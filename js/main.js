@@ -7,6 +7,15 @@ window.OrbitalRacer = window.OrbitalRacer || {};
       throw new Error('Orbital Racer: #game-canvas element not found.');
     }
     window.OrbitalRacer.Game.start(canvas);
+
+    const restartBtn = document.getElementById('restart-btn');
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => {
+        if (window.OrbitalRacer.Audio) window.OrbitalRacer.Audio.unlock();
+        window.OrbitalRacer.Game.restartLevel();
+        restartBtn.blur();
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

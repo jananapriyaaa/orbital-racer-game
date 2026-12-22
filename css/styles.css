@@ -45,3 +45,23 @@ body {
   background-color: var(--bg-space);
   box-shadow: 0 20px 56px rgba(0, 0, 0, 0.75), 0 0 32px rgba(56, 232, 255, 0.14);
 }
+
+#restart-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glow);
+  background: rgba(6, 14, 32, 0.85);
+  color: var(--accent-cyan);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+#restart-btn:hover {
+  background: rgba(18, 38, 78, 0.95);
+  transform: translateY(-1px);
+}
