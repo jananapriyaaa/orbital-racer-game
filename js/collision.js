@@ -15,8 +15,20 @@ window.OrbitalRacer.Collision = (function () {
       y: geom.cy + Math.sin(s.angle) * orbitR,
       radius: s.r,
       kind: s.kind,
+      orbitSpeed: s.orbitSpeed || 0,
       rotSpeed: (idx % 2 === 0 ? 1 : -1) * 0.9
     };
+  }
+
+  function update(dt) {
+    const geom = window.OrbitalRacer.Track.getGeometry();
+    for (const ob of obstacles) {
+      if (ob.orbitSpeed) {
+        ob.angle += ob.orbitSpeed * dt;
+        ob.x = geom.cx + Math.cos(ob.angle) * ob.orbitR;
+        ob.y = geom.cy + Math.sin(ob.angle) * ob.orbitR;
+      }
+    }
   }
 
   function init(levelNumber = 1) {
@@ -140,6 +152,7 @@ window.OrbitalRacer.Collision = (function () {
 
   return {
     init,
+    update,
     spawnLapHazards,
     circlesOverlap,
     resolveShipCollisions,

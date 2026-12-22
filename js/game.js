@@ -60,6 +60,9 @@ window.OrbitalRacer.Game = (function () {
     if (window.OrbitalRacer.Environment) {
       window.OrbitalRacer.Environment.update(dt);
     }
+    if (window.OrbitalRacer.Collision && window.OrbitalRacer.Collision.update) {
+      window.OrbitalRacer.Collision.update(dt);
+    }
     if (window.OrbitalRacer.Player) {
       window.OrbitalRacer.Player.update(dt);
       const ship = window.OrbitalRacer.Player.getState();
