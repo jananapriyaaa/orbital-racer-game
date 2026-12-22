@@ -103,7 +103,12 @@ window.OrbitalRacer.HUD = (function () {
       ctx.restore();
     }
 
-    // 5. Bottom Controls & FPS Strip
+    // 5. Level Completion Screen
+    if (state.mode === 'LEVEL_COMPLETE' && state.lastSummary) {
+      renderLevelComplete(ctx, W, H, state.lastSummary, COLORS);
+    }
+
+    // 6. Bottom Controls & FPS Strip
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.TEXT_MUTED;
@@ -113,6 +118,46 @@ window.OrbitalRacer.HUD = (function () {
       W / 2,
       H - 14
     );
+    ctx.restore();
+  }
+
+  function renderLevelComplete(ctx, W, H, summary, COLORS) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(3, 8, 20, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    const pw = 460;
+    const ph = 310;
+    const px = W / 2 - pw / 2;
+    const py = H / 2 - ph / 2;
+    drawPanel(ctx, px, py, pw, ph, COLORS.GOLD);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COLORS.CYAN;
+    ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(`LEVEL ${String(summary.level).padStart(2, '0')} OBJECTIVE COMPLETE`, W / 2, py + 34);
+
+    ctx.fillStyle = COLORS.GOLD;
+    ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars), W / 2, py + 72);
+
+    ctx.fillStyle = COLORS.TEXT_PRIMARY;
+    ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
+    const lines = [
+      `Laps Completed:   ${summary.laps} / ${summary.laps}`,
+      `Race Time:        ${formatTime(summary.time)}`,
+      `Smooth Flow:      ${summary.smoothPct}%`,
+      `Momentum Bonus:   +${summary.momentumBonus} pts`,
+      `Collisions:       ${summary.collisions}`,
+      `Total Score:      ${summary.score}`
+    ];
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, W / 2, py + 114 + idx * 24);
+    });
+
+    ctx.fillStyle = COLORS.CYAN;
+    ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('Press ENTER / SPACE for Next Level   •   Press R to Replay', W / 2, py + ph - 26);
     ctx.restore();
   }
 
