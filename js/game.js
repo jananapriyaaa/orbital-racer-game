@@ -53,6 +53,9 @@ window.OrbitalRacer.Game = (function () {
   function start(canvas) {
     window.OrbitalRacer.Input.init(canvas);
     window.OrbitalRacer.Renderer.init(canvas);
+    if (window.OrbitalRacer.Collision) {
+      window.OrbitalRacer.Collision.init();
+    }
     if (window.OrbitalRacer.Player) {
       window.OrbitalRacer.Player.init();
     }

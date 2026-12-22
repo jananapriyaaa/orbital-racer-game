@@ -1,0 +1,136 @@
+window.OrbitalRacer = window.OrbitalRacer || {};
+
+window.OrbitalRacer.Collision = (function () {
+  let obstacles = [];
+
+  function init() {
+    const geom = window.OrbitalRacer.Track.getGeometry();
+    // Place non-overlapping orbital hazards away from the Start/Finish gate (-PI/2)
+    const specs = [
+      { angle: 0.25, radiusOffset: -36, r: 15, kind: 'mine' },
+      { angle: 1.85, radiusOffset: 34, r: 17, kind: 'asteroid' },
+      { angle: 3.55, radiusOffset: 0, r: 16, kind: 'mine' }
+    ];
+
+    obstacles = specs.map((s, idx) => {
+      const orbitR = geom.midR + s.radiusOffset;
+      return {
+        id: idx,
+        angle: s.angle,
+        orbitR,
+        x: geom.cx + Math.cos(s.angle) * orbitR,
+        y: geom.cy + Math.sin(s.angle) * orbitR,
+        radius: s.r,
+        kind: s.kind,
+        rotSpeed: (idx % 2 === 0 ? 1 : -1) * 0.9
+      };
+    });
+  }
+
+  function circlesOverlap(ax, ay, ar, bx, by, br) {
+    const dx = ax - bx;
+    const dy = ay - by;
+    const minDist = ar + br;
+    return dx * dx + dy * dy < minDist * minDist;
+  }
+
+  function resolveShipCollisions(ship) {
+    const result = {
+      hitBoundary: false,
+      hitObstacle: false
+    };
+
+    // 1. Track boundary collision
+    const clamped = window.OrbitalRacer.Track.clampToTrack(ship.x, ship.y, ship.radius + 2);
+    if (clamped.clamped) {
+      ship.x = clamped.x;
+      ship.y = clamped.y;
+      result.hitBoundary = true;
+    }
+
+    // 2. Obstacle & hazard collisions (circle-based sprite collision + separation)
+    for (const ob of obstacles) {
+      if (circlesOverlap(ship.x, ship.y, ship.radius, ob.x, ob.y, ob.radius)) {
+        const dx = ship.x - ob.x;
+        const dy = ship.y - ob.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        const pushDist = ship.radius + ob.radius + 1;
+        ship.x = ob.x + (dx / dist) * pushDist;
+        ship.y = ob.y + (dy / dist) * pushDist;
+
+        // Re-clamp to track so separation never pushes ship outside playable area
+        const reClamped = window.OrbitalRacer.Track.clampToTrack(ship.x, ship.y, ship.radius + 2);
+        ship.x = reClamped.x;
+        ship.y = reClamped.y;
+        result.hitObstacle = true;
+      }
+    }
+
+    return result;
+  }
+
+  function renderObstacles(ctx, state) {
+    ctx.save();
+    for (const ob of obstacles) {
+      ctx.save();
+      ctx.translate(ob.x, ob.y);
+      ctx.rotate(state.elapsed * ob.rotSpeed);
+
+      if (ob.kind === 'mine') {
+        // Crimson-amber spiked space mine (distinct from cyan player ship)
+        ctx.shadowColor = '#ff4d6d';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#591625';
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ob.radius - 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spikes
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI * 2 * i) / 6;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (ob.radius - 3), Math.sin(a) * (ob.radius - 3));
+          ctx.lineTo(Math.cos(a) * (ob.radius + 4), Math.sin(a) * (ob.radius + 4));
+          ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ff9f43';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Jagged asteroid hazard
+        ctx.fillStyle = '#4a3531';
+        ctx.strokeStyle = '#e07a5f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const a = (Math.PI * 2 * i) / 7;
+          const r = ob.radius * (i % 2 === 0 ? 1 : 0.78);
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  return {
+    init,
+    circlesOverlap,
+    resolveShipCollisions,
+    renderObstacles,
+    getObstacles() {
+      return obstacles;
+    }
+  };
+})();

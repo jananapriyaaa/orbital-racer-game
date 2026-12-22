@@ -16,6 +16,9 @@ window.OrbitalRacer.Player = (function () {
     throttle: 0.65,
     lap: 1,
     totalAngle: 0,
+    hitCooldown: 0,
+    boundaryCooldown: 0,
+    collisions: 0,
     trail: []
   };
 
@@ -44,6 +47,9 @@ window.OrbitalRacer.Player = (function () {
     ship.throttle = 0.4;
     ship.lap = 1;
     ship.totalAngle = 0;
+    ship.hitCooldown = 0;
+    ship.boundaryCooldown = 0;
+    ship.collisions = 0;
     ship.trail = [];
   }
 
@@ -101,15 +107,37 @@ window.OrbitalRacer.Player = (function () {
 
     const rawX = geom.cx + Math.cos(ship.angle) * ship.orbitRadius;
     const rawY = geom.cy + Math.sin(ship.angle) * ship.orbitRadius;
+    ship.x = rawX;
+    ship.y = rawY;
 
-    // 3. Enforce playable circular track boundaries with soft rebound
-    const clamped = window.OrbitalRacer.Track.clampToTrack(rawX, rawY, ship.radius + 2);
-    ship.x = clamped.x;
-    ship.y = clamped.y;
-    ship.orbitRadius = Math.hypot(ship.x - geom.cx, ship.y - geom.cy);
-    if (clamped.clamped) {
-      ship.radialVel *= -0.25;
+    if (ship.hitCooldown > 0) ship.hitCooldown = Math.max(0, ship.hitCooldown - dt);
+    if (ship.boundaryCooldown > 0) ship.boundaryCooldown = Math.max(0, ship.boundaryCooldown - dt);
+
+    // 3. Sprite-based collision detection & penalties
+    if (window.OrbitalRacer.Collision) {
+      const col = window.OrbitalRacer.Collision.resolveShipCollisions(ship);
+      if (col.hitBoundary) {
+        ship.radialVel *= -0.25;
+        if (ship.boundaryCooldown <= 0) {
+          ship.angularSpeed = Math.max(PHYSICS.MIN_ANGULAR, ship.angularSpeed * 0.85);
+          ship.boundaryCooldown = 0.35;
+        }
+      }
+      if (col.hitObstacle && ship.hitCooldown <= 0) {
+        ship.angularSpeed = Math.max(PHYSICS.MIN_ANGULAR, ship.angularSpeed * 0.55);
+        ship.radialVel *= -0.4;
+        ship.hitCooldown = 0.8;
+        ship.collisions += 1;
+      }
+    } else {
+      const clamped = window.OrbitalRacer.Track.clampToTrack(rawX, rawY, ship.radius + 2);
+      ship.x = clamped.x;
+      ship.y = clamped.y;
+      if (clamped.clamped) ship.radialVel *= -0.25;
     }
+
+    ship.orbitRadius = Math.hypot(ship.x - geom.cx, ship.y - geom.cy);
+    ship.angle = Math.atan2(ship.y - geom.cy, ship.x - geom.cx);
 
     ship.vx = (ship.x - prevX) / Math.max(dt, 0.0001);
     ship.vy = (ship.y - prevY) / Math.max(dt, 0.0001);

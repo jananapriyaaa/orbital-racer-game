@@ -25,6 +25,9 @@ window.OrbitalRacer.Renderer = (function () {
     if (window.OrbitalRacer.Environment) {
       window.OrbitalRacer.Environment.render(ctx, state);
     }
+    if (window.OrbitalRacer.Collision) {
+      window.OrbitalRacer.Collision.renderObstacles(ctx, state);
+    }
     if (window.OrbitalRacer.Player) {
       window.OrbitalRacer.Player.render(ctx, state);
     }
