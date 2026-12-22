@@ -7,6 +7,7 @@ window.OrbitalRacer.Levels = (function () {
       name: 'ORBITAL RACING TUTORIAL',
       subtitle: 'LEVEL 1 — TUTORIAL CIRCUIT',
       targetLaps: 3,
+      timeLimit: 90,
       initialObstacles: [],
       lapHazards: {
         3: [
@@ -19,6 +20,7 @@ window.OrbitalRacer.Levels = (function () {
       name: 'ADVANCED ORBITAL ARENA',
       subtitle: 'LEVEL 2 — HAZARD CIRCUIT',
       targetLaps: 4,
+      timeLimit: 105,
       initialObstacles: [
         { angle: 0.25, radiusOffset: 0, r: 15, kind: 'mine', pattern: 'radial', radialAmp: 46, radialFreq: 1.15, radialPhase: 0 },
         { angle: 1.75, radiusOffset: 36, r: 17, kind: 'asteroid', pattern: 'orbit', orbitSpeed: 0.2 },

@@ -2,9 +2,10 @@ window.OrbitalRacer = window.OrbitalRacer || {};
 
 window.OrbitalRacer.Game = (function () {
   const state = {
-    mode: 'READY',
+    mode: 'MENU', // MENU | PLAYING | PAUSED | LEVEL_COMPLETE | GAME_OVER | VICTORY
     elapsed: 0,
     levelElapsed: 0,
+    timeRemaining: 90,
     fps: 60,
     score: 0,
     bestScore: 0,
@@ -28,6 +29,7 @@ window.OrbitalRacer.Game = (function () {
     const levelCfg = window.OrbitalRacer.Levels ? window.OrbitalRacer.Levels.getLevel(levelNumber) : null;
     state.level = levelNumber;
     state.targetLaps = levelCfg ? levelCfg.targetLaps : 3;
+    state.timeRemaining = levelCfg && levelCfg.timeLimit ? levelCfg.timeLimit : 90;
     state.levelElapsed = 0;
     state.lastLap = 1;
     state.lastCollisions = 0;
@@ -36,7 +38,7 @@ window.OrbitalRacer.Game = (function () {
     state.smoothTime = 0;
     state.momentumBonus = 0;
     state.lastSummary = null;
-    state.mode = 'READY';
+    state.mode = 'PLAYING';
     if (window.OrbitalRacer.Collision) {
       window.OrbitalRacer.Collision.init(state.level);
     }
@@ -48,8 +50,23 @@ window.OrbitalRacer.Game = (function () {
   function update(dt) {
     const input = window.OrbitalRacer.Input;
 
-    if (input.consumePress('p') && (state.mode === 'READY' || state.mode === 'PAUSED')) {
-      state.mode = state.mode === 'PAUSED' ? 'READY' : 'PAUSED';
+    if (state.mode === 'MENU') {
+      state.elapsed += dt;
+      if (window.OrbitalRacer.Environment) {
+        window.OrbitalRacer.Environment.update(dt);
+      }
+      if (input.consumePress('enter') || input.consumePress(' ') || input.pointer.clicked) {
+        state.score = 0;
+        loadLevel(1);
+      } else if (input.consumePress('2')) {
+        state.score = 0;
+        loadLevel(2);
+      }
+      return;
+    }
+
+    if (input.consumePress('p') && (state.mode === 'PLAYING' || state.mode === 'PAUSED')) {
+      state.mode = state.mode === 'PAUSED' ? 'PLAYING' : 'PAUSED';
     }
 
     if (state.mode === 'LEVEL_COMPLETE') {
@@ -61,10 +78,39 @@ window.OrbitalRacer.Game = (function () {
       return;
     }
 
+    if (state.mode === 'GAME_OVER') {
+      if (input.consumePress('r') || input.consumePress('enter') || input.consumePress(' ')) {
+        loadLevel(state.level);
+      } else if (input.consumePress('m')) {
+        state.mode = 'MENU';
+      }
+      return;
+    }
+
+    if (state.mode === 'VICTORY') {
+      state.elapsed += dt;
+      if (window.OrbitalRacer.Environment) {
+        window.OrbitalRacer.Environment.update(dt);
+      }
+      if (input.consumePress('enter') || input.consumePress(' ') || input.consumePress('m')) {
+        state.mode = 'MENU';
+      } else if (input.consumePress('r')) {
+        state.score = 0;
+        loadLevel(1);
+      }
+      return;
+    }
+
     if (state.mode === 'PAUSED') return;
 
     state.elapsed += dt;
     state.levelElapsed += dt;
+    state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+
+    if (state.timeRemaining <= 0) {
+      state.mode = 'GAME_OVER';
+      return;
+    }
 
     if (window.OrbitalRacer.Environment) {
       window.OrbitalRacer.Environment.update(dt);
@@ -127,7 +173,7 @@ window.OrbitalRacer.Game = (function () {
           score: finalScore,
           bestScore: state.bestScore
         };
-        state.mode = 'LEVEL_COMPLETE';
+        state.mode = state.level >= 2 ? 'VICTORY' : 'LEVEL_COMPLETE';
       }
     }
   }
@@ -156,7 +202,13 @@ window.OrbitalRacer.Game = (function () {
   function start(canvas) {
     window.OrbitalRacer.Input.init(canvas);
     window.OrbitalRacer.Renderer.init(canvas);
-    loadLevel(1);
+    if (window.OrbitalRacer.Collision) {
+      window.OrbitalRacer.Collision.init(1);
+    }
+    if (window.OrbitalRacer.Player) {
+      window.OrbitalRacer.Player.init();
+    }
+    state.mode = 'MENU';
 
     lastTimestamp = 0;
     if (rafId) cancelAnimationFrame(rafId);

@@ -48,9 +48,9 @@ window.OrbitalRacer.HUD = (function () {
     ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(`SCORE  ${String(Math.floor(state.score)).padStart(5, '0')}`, 30, 58);
 
-    ctx.fillStyle = COLORS.TEXT_PRIMARY;
+    ctx.fillStyle = state.timeRemaining <= 15 ? '#ff6b6b' : COLORS.TEXT_PRIMARY;
     ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`TIME   ${formatTime(state.elapsed)}`, 30, 82);
+    ctx.fillText(`TIME   ${formatTime(state.timeRemaining)}`, 30, 82);
     ctx.restore();
 
     // 3. Top-Right Panel: Lap Progress & Current Speed
@@ -103,9 +103,35 @@ window.OrbitalRacer.HUD = (function () {
       ctx.restore();
     }
 
-    // 5. Level Completion Screen
-    if (state.mode === 'LEVEL_COMPLETE' && state.lastSummary) {
-      renderLevelComplete(ctx, W, H, state.lastSummary, COLORS);
+    // 5. Game State Overlays
+    if (state.mode === 'MENU') {
+      renderSimpleOverlay(
+        ctx, W, H, COLORS,
+        'ORBITAL RACER',
+        COLORS.GOLD,
+        ['Master the circular orbital track with momentum & precision.', 'Complete Level 1 (Tutorial) and Level 2 (Advanced Arena).'],
+        'Press ENTER / SPACE / Click to Start   •   Press 2 for Level 2'
+      );
+    } else if (state.mode === 'PAUSED') {
+      renderSimpleOverlay(
+        ctx, W, H, COLORS,
+        'PAUSED',
+        COLORS.CYAN,
+        [`Level ${state.level}  •  Score: ${Math.round(state.score)}`],
+        'Press P to Resume'
+      );
+    } else if (state.mode === 'GAME_OVER') {
+      renderSimpleOverlay(
+        ctx, W, H, COLORS,
+        'TIME EXPIRED — GAME OVER',
+        '#ff6b6b',
+        [`Level ${state.level}  •  Final Score: ${Math.round(state.score)}`, `Session Best: ${state.bestScore}`],
+        'Press R / ENTER to Retry   •   Press M for Main Menu'
+      );
+    } else if (state.mode === 'VICTORY' && state.lastSummary) {
+      renderLevelComplete(ctx, W, H, state.lastSummary, COLORS, true);
+    } else if (state.mode === 'LEVEL_COMPLETE' && state.lastSummary) {
+      renderLevelComplete(ctx, W, H, state.lastSummary, COLORS, false);
     }
 
     // 6. Bottom Controls & FPS Strip
@@ -121,7 +147,34 @@ window.OrbitalRacer.HUD = (function () {
     ctx.restore();
   }
 
-  function renderLevelComplete(ctx, W, H, summary, COLORS) {
+  function renderSimpleOverlay(ctx, W, H, COLORS, heading, headingColor, bodyLines, footer) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(3, 8, 20, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+    const pw = 500;
+    const ph = 220;
+    const px = W / 2 - pw / 2;
+    const py = H / 2 - ph / 2;
+    drawPanel(ctx, px, py, pw, ph, headingColor);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = headingColor;
+    ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(heading, W / 2, py + 62);
+
+    ctx.fillStyle = COLORS.TEXT_PRIMARY;
+    ctx.font = '500 14px "Segoe UI", system-ui, sans-serif';
+    bodyLines.forEach((line, i) => {
+      ctx.fillText(line, W / 2, py + 106 + i * 24);
+    });
+
+    ctx.fillStyle = COLORS.CYAN;
+    ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(footer, W / 2, py + ph - 28);
+    ctx.restore();
+  }
+
+  function renderLevelComplete(ctx, W, H, summary, COLORS, isVictory) {
     ctx.save();
     ctx.fillStyle = 'rgba(3, 8, 20, 0.72)';
     ctx.fillRect(0, 0, W, H);
@@ -135,7 +188,11 @@ window.OrbitalRacer.HUD = (function () {
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.CYAN;
     ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`LEVEL ${String(summary.level).padStart(2, '0')} OBJECTIVE COMPLETE`, W / 2, py + 34);
+    ctx.fillText(
+      isVictory ? 'VICTORY — ALL SECTORS CLEARED' : `LEVEL ${String(summary.level).padStart(2, '0')} OBJECTIVE COMPLETE`,
+      W / 2,
+      py + 34
+    );
 
     ctx.fillStyle = COLORS.GOLD;
     ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
@@ -157,7 +214,11 @@ window.OrbitalRacer.HUD = (function () {
 
     ctx.fillStyle = COLORS.CYAN;
     ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText('Press ENTER / SPACE for Next Level   •   Press R to Replay', W / 2, py + ph - 26);
+    ctx.fillText(
+      isVictory ? 'Press ENTER for Main Menu   •   Press R to Play Again' : 'Press ENTER / SPACE for Next Level   •   Press R to Replay',
+      W / 2,
+      py + ph - 26
+    );
     ctx.restore();
   }
 
