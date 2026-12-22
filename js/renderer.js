@@ -46,7 +46,9 @@ window.OrbitalRacer.Renderer = (function () {
 
     ctx.fillStyle = COLORS.TEXT_MUTED;
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(`${lapText}${speedPct}Status: ${state.mode}   •   FPS: ${state.fps}`, W / 2, H - 18);
+    ctx.fillText(`${lapText}${speedPct}Status: ${state.mode}   •   FPS: ${state.fps}`, W / 2, H - 32);
+    ctx.font = '11.5px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText('Controls: W / ↑ Accelerate   •   S / ↓ Brake   •   A / D or ← / → Steer   •   P Pause', W / 2, H - 12);
     ctx.restore();
   }
 

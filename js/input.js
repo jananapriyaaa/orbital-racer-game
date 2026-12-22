@@ -36,6 +36,11 @@ window.OrbitalRacer.Input = (function () {
     boundCanvas = canvas;
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', () => {
+      keysDown.clear();
+      keysPressed.clear();
+      pointer.isDown = false;
+    });
 
     canvas.addEventListener('mousemove', (e) => {
       const pt = toLogicalCoords(e.clientX, e.clientY);
